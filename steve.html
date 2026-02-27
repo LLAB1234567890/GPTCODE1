@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旋转展示：Minecraft 史蒂夫</title>
+  <style>
+    :root {
+      --skin: #d8ab8a;
+      --hair: #5a3b23;
+      --shirt: #3f7fbf;
+      --pants: #3245a8;
+      --shoe: #3f3a38;
+      --bg1: #87c8ff;
+      --bg2: #b7ecff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(160deg, var(--bg1), var(--bg2));
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      color: #14334d;
+      font-weight: 700;
+      letter-spacing: .03em;
+      text-shadow: 0 1px 0 rgba(255,255,255,.5);
+      user-select: none;
+    }
+
+    .scene {
+      width: min(70vmin, 520px);
+      height: min(70vmin, 520px);
+      perspective: 1000px;
+      perspective-origin: 50% 35%;
+    }
+
+    .turntable {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: spin 8s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotateY(0deg) rotateX(-12deg); }
+      to   { transform: rotateY(360deg) rotateX(-12deg); }
+    }
+
+    .model {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform-style: preserve-3d;
+      transform: translate3d(-50%, -34%, 0);
+    }
+
+    .part {
+      position: absolute;
+      transform-style: preserve-3d;
+    }
+
+    .cube-face {
+      position: absolute;
+      image-rendering: pixelated;
+      border: 1px solid rgba(0,0,0,.08);
+    }
+
+    .head { width: 80px; height: 80px; transform: translate3d(-40px, -190px, 0); }
+    .torso { width: 80px; height: 120px; transform: translate3d(-40px, -110px, 0); }
+
+    .arm.left  { width: 40px; height: 120px; transform: translate3d(-80px, -110px, 0); }
+    .arm.right { width: 40px; height: 120px; transform: translate3d(40px, -110px, 0); }
+
+    .leg.left  { width: 40px; height: 120px; transform: translate3d(-40px, 10px, 0); }
+    .leg.right { width: 40px; height: 120px; transform: translate3d(0px, 10px, 0); }
+
+    .ground {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      left: -130px;
+      top: 130px;
+      background:
+        linear-gradient(45deg, #6abf69 25%, transparent 25%),
+        linear-gradient(-45deg, #6abf69 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #5cad5c 75%),
+        linear-gradient(-45deg, transparent 75%, #5cad5c 75%);
+      background-size: 32px 32px;
+      background-position: 0 0, 0 16px, 16px -16px, -16px 0px;
+      transform: rotateX(90deg) translateZ(-100px);
+      box-shadow: 0 0 40px rgba(0,0,0,.25);
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="turntable">
+      <div class="model" id="model">
+        <div class="ground"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Minecraft Steve（史蒂夫）旋转展示</div>
+
+  <script>
+    const model = document.getElementById('model');
+
+    const shade = (hex, amount = 0) => {
+      const c = hex.replace('#', '');
+      const n = parseInt(c, 16);
+      const r = Math.min(255, Math.max(0, (n >> 16) + amount));
+      const g = Math.min(255, Math.max(0, ((n >> 8) & 0xff) + amount));
+      const b = Math.min(255, Math.max(0, (n & 0xff) + amount));
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+
+    function addCube(parent, w, h, d, colors) {
+      const faces = [
+        { k: 'front',  x: 0, y: 0, w, h, t: `translateZ(${d / 2}px)`, c: colors.front },
+        { k: 'back',   x: 0, y: 0, w, h, t: `rotateY(180deg) translateZ(${d / 2}px)`, c: colors.back },
+        { k: 'left',   x: 0, y: 0, w: d, h, t: `rotateY(-90deg) translateZ(${w / 2}px)`, c: colors.left },
+        { k: 'right',  x: 0, y: 0, w: d, h, t: `rotateY(90deg) translateZ(${w / 2}px)`, c: colors.right },
+        { k: 'top',    x: 0, y: 0, w, h: d, t: `rotateX(90deg) translateZ(${h / 2}px)`, c: colors.top },
+        { k: 'bottom', x: 0, y: 0, w, h: d, t: `rotateX(-90deg) translateZ(${h / 2}px)`, c: colors.bottom }
+      ];
+
+      faces.forEach(face => {
+        const el = document.createElement('div');
+        el.className = `cube-face ${face.k}`;
+        el.style.width = `${face.w}px`;
+        el.style.height = `${face.h}px`;
+        el.style.background = face.c;
+        el.style.transform = face.t;
+        parent.appendChild(el);
+      });
+    }
+
+    function createPart(className, w, h, d, colors) {
+      const part = document.createElement('div');
+      part.className = `part ${className}`;
+      part.style.width = `${w}px`;
+      part.style.height = `${h}px`;
+      addCube(part, w, h, d, colors);
+      model.appendChild(part);
+    }
+
+    const style = getComputedStyle(document.documentElement);
+    const skin = style.getPropertyValue('--skin').trim();
+    const hair = style.getPropertyValue('--hair').trim();
+    const shirt = style.getPropertyValue('--shirt').trim();
+    const pants = style.getPropertyValue('--pants').trim();
+    const shoe = style.getPropertyValue('--shoe').trim();
+
+    createPart('head', 80, 80, 80, {
+      front: `linear-gradient(${skin} 58%, ${shade(skin, -15)} 58%),
+              radial-gradient(circle at 30% 38%, #2a3554 10px, transparent 11px),
+              radial-gradient(circle at 70% 38%, #2a3554 10px, transparent 11px),
+              ${skin}`,
+      back: hair,
+      left: shade(hair, -8),
+      right: shade(hair, 5),
+      top: shade(hair, 14),
+      bottom: shade(skin, -18)
+    });
+
+    createPart('torso', 80, 120, 40, {
+      front: shirt,
+      back: shade(shirt, -10),
+      left: shade(shirt, -18),
+      right: shade(shirt, 8),
+      top: shade(skin, -10),
+      bottom: shade(shirt, -24)
+    });
+
+    createPart('arm left', 40, 120, 40, {
+      front: shirt,
+      back: shade(shirt, -8),
+      left: shade(shirt, -15),
+      right: shade(shirt, 4),
+      top: shade(skin, -5),
+      bottom: shade(skin, -18)
+    });
+
+    createPart('arm right', 40, 120, 40, {
+      front: shirt,
+      back: shade(shirt, -8),
+      left: shade(shirt, -15),
+      right: shade(shirt, 4),
+      top: shade(skin, -5),
+      bottom: shade(skin, -18)
+    });
+
+    createPart('leg left', 40, 120, 40, {
+      front: pants,
+      back: shade(pants, -8),
+      left: shade(pants, -15),
+      right: shade(pants, 8),
+      top: shade(pants, 16),
+      bottom: shoe
+    });
+
+    createPart('leg right', 40, 120, 40, {
+      front: pants,
+      back: shade(pants, -8),
+      left: shade(pants, -15),
+      right: shade(pants, 8),
+      top: shade(pants, 16),
+      bottom: shoe
+    });
+  </script>
+</body>
+</html>
